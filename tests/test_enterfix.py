@@ -10,6 +10,7 @@ import pytest
 def window(loaded):
     from PySide6.QtWidgets import QApplication
     from serpentine3d.app import MainWindow
+    app = QApplication.instance() or QApplication([])  # noqa: F841
     w = MainWindow()
     w.resize(1200, 800)
     QApplication.processEvents()
