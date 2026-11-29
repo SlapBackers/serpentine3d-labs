@@ -15,8 +15,7 @@ def window(loaded):
     w.resize(1200, 800)
     QApplication.processEvents()
     plugin = next(m for m in list(sys.modules.values())
-                  if getattr(m, "__file__", "") and
-                  m.__file__.endswith("enterfix.py"))
+                  if hasattr(m, "_fixed_already"))
     plugin.serpentine3d_plugin(SimpleNamespace(window=w, command=None))
     yield w
     w.processor.cancel()
