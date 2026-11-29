@@ -13,6 +13,7 @@ change is merged upstream.
 | Plugin | Version | What it adds | Proposal |
 |---|---|---|---|
 | [meshtosolid](docs/meshtosolid.md) | 0.3.0 | Split an STL into its real parts, snap to its corners and hole centres, and turn parts into editable solids with real flat faces and holes | [#184](https://github.com/chisomobanzi/Serpentine3D/issues/184) |
+| [enterfix](docs/enterfix.md) | 0.1.0 | Enter after a click in a viewport answers the running command (merged upstream; for 0.13.1 until the next release) | [#187](https://github.com/chisomobanzi/Serpentine3D/issues/187), merged in [#188](https://github.com/chisomobanzi/Serpentine3D/pull/188) |
 | [attach](docs/attach.md) | 0.2.0 | Put an object on a face, measured from two of its edges, so it follows when the face moves or turns; a selected link is drawn with its distances | [#186](https://github.com/chisomobanzi/Serpentine3D/discussions/186) |
 | [editdimension](docs/editdimension.md) | 0.3.0 | Pick an edge or face and retype a box's sizes, fillets, chamfers and holes, or a cylinder's diameter and height, holding the point you choose | [#182](https://github.com/chisomobanzi/Serpentine3D/discussions/182) |
 
