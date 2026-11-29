@@ -7,15 +7,6 @@ file attached, so an earlier one can be downloaded again.
 Versions are per plugin. Until a plugin's change is merged into Serpentine3D
 they stay below 1.0: 0.x.0 adds or changes behaviour, 0.x.y fixes it.
 
-## enterfix 0.1.0
-
-2026-11-29
-
-- Enter pressed after a click in a viewport answers the running command, as
-  in the command line, in Serpentine3D 0.13.1: the fix merged as
-  [Serpentine3D#188](https://github.com/chisomobanzi/Serpentine3D/pull/188),
-  until a release has it. Does nothing in a Serpentine3D that has the fix.
-
 ## attach 0.2.0
 
 2026-11-27

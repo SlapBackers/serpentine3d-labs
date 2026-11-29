@@ -49,18 +49,6 @@ PLUGINS = {
             "chamfer or hole",
         ],
     },
-    "enterfix": {
-        "version": "0.1.0",
-        "issue": 187,
-        "branch": "enter-from-a-viewport",
-        "modules": [],
-        "summary": [
-            "(no command) Enter pressed in a viewport answers the running "
-            "command, as in",
-            "the command line. Merged in #188; this does nothing once the "
-            "app has it.",
-        ],
-    },
     "attach": {
         "version": "0.2.0",
         "issue": 186,
