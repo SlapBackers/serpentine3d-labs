@@ -50,7 +50,7 @@ PLUGINS = {
         ],
     },
     "attach": {
-        "version": "0.2.0",
+        "version": "0.2.1",
         "issue": 186,
         "branch": "attach",
         "modules": ["serpentine3d/core/attachments.py",

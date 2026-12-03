@@ -1,4 +1,4 @@
-# Serpentine3D Labs plugin: attach 0.2.0
+# Serpentine3D Labs plugin: attach 0.2.1
 #
 # A preview of a proposed Serpentine3D change (chisomobanzi/Serpentine3D#186).
 # Put this file in ~/.serpentine3d/plugins/ and restart Serpentine3D.
@@ -13,7 +13,7 @@
 # do not edit by hand. Home: https://github.com/SlapBackers/serpentine3d-labs
 # Changes: see CHANGELOG.md there.
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 """Objects attached to a face, following it when it moves.
 
@@ -752,9 +752,11 @@ def _hook_into_the_app():
     transform._do = _do
     apply = gumball.Gumball._apply
 
-    def _apply(self, fn):
+    # Every argument passed on as given: Serpentine3D 0.14 added `matrix`,
+    # and a wrapper taking only `fn` stopped every gumball move.
+    def _apply(self, *args, **kwargs):
         with self.vp.scene.batched():
-            return apply(self, fn)
+            return apply(self, *args, **kwargs)
 
     gumball.Gumball._apply = _apply
 

@@ -89,3 +89,23 @@ def test_unattach_stops_it(loaded):
     doc.run("unattach", ["Cyl", ""])
     _box(doc, (0, 0, 0), 40, 30, 35)
     assert _bottom(doc)[2] == pytest.approx(20, abs=1e-6)
+
+
+def test_the_gumball_still_moves_with_it_loaded(loaded):
+    """The gumball hands `_apply` a matrix since Serpentine3D 0.14; a hook
+    taking only `fn` refused every gumball move (attach 0.2.0)."""
+    import types
+    import numpy as np
+    from serpentine3d.ui import gumball
+    plugin = next(m for m in list(sys.modules.values())
+                  if hasattr(m, "_hook_into_the_app"))
+    plugin._hook_into_the_app()
+    doc = _scene()
+    holder = types.SimpleNamespace(vp=types.SimpleNamespace(scene=doc.scene))
+    try:
+        # as the gumball calls it: a function, then the matrix
+        gumball.Gumball._apply(holder, lambda s: s, np.eye(4))
+    except TypeError as exc:
+        assert "argument" not in str(exc), f"the hook refused the call: {exc}"
+    except Exception:                                       # noqa: BLE001
+        pass        # the stand-in is not a real gumball: only the call matters

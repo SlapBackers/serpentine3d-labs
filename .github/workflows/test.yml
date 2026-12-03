@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        serpentine3d: ["v0.13.1", "v0.13.2", "main"]
+        serpentine3d: ["v0.13.2", "v0.14.0", "main"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

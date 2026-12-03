@@ -7,6 +7,15 @@ file attached, so an earlier one can be downloaded again.
 Versions are per plugin. Until a plugin's change is merged into Serpentine3D
 they stay below 1.0: 0.x.0 adds or changes behaviour, 0.x.y fixes it.
 
+## attach 0.2.1
+
+2026-12-03
+
+- **The gumball moves things again with attach installed.** Serpentine3D
+  0.14 hands the gumball's move a second argument, and attach's hook took
+  only the first, so every gumball drag on 0.14 did nothing. The hook now
+  passes everything on. Tested against 0.13.2, 0.14.0 and `main`.
+
 ## attach 0.2.0
 
 2026-11-27

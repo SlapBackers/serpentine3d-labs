@@ -32,9 +32,11 @@ def _hook_into_the_app():
     transform._do = _do
     apply = gumball.Gumball._apply
 
-    def _apply(self, fn):
+    # Every argument passed on as given: Serpentine3D 0.14 added `matrix`,
+    # and a wrapper taking only `fn` stopped every gumball move.
+    def _apply(self, *args, **kwargs):
         with self.vp.scene.batched():
-            return apply(self, fn)
+            return apply(self, *args, **kwargs)
 
     gumball.Gumball._apply = _apply
 
