@@ -102,9 +102,14 @@ def test_the_gumball_still_moves_with_it_loaded(loaded):
     plugin._hook_into_the_app()
     doc = _scene()
     holder = types.SimpleNamespace(vp=types.SimpleNamespace(scene=doc.scene))
+    import inspect
+    # as this Serpentine3D's gumball calls it: a function, then (since 0.14)
+    # the matrix
+    args = [lambda s: s]
+    if "def _apply(self, fn, matrix" in inspect.getsource(gumball):
+        args.append(np.eye(4))
     try:
-        # as the gumball calls it: a function, then the matrix
-        gumball.Gumball._apply(holder, lambda s: s, np.eye(4))
+        gumball.Gumball._apply(holder, *args)
     except TypeError as exc:
         assert "argument" not in str(exc), f"the hook refused the call: {exc}"
     except Exception:                                       # noqa: BLE001
