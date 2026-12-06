@@ -65,16 +65,16 @@ PLUGINS = {
         ],
     },
     "blendtangent": {
-        "version": "0.1.0",
+        "version": "0.2.0",
         "issue": None,
         "branch": "blend-tangent-guides",
         "modules": [],
         "summary": [
-            "(no command) with a curve's points on, an end that runs on "
-            "tangent from",
-            "another curve shows its tangent line, and the point next to "
-            "it slides",
-            "only along it, so a blend stays tangent",
+            "(no command) Move on a held control point that keeps its curve "
+            "tangent",
+            "(a blend's second point) shows the tangent line, and the cursor "
+            "snaps",
+            "onto it near it",
         ],
     },
 }

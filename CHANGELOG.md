@@ -7,6 +7,17 @@ file attached, so an earlier one can be downloaded again.
 Versions are per plugin. Until a plugin's change is merged into Serpentine3D
 they stay below 1.0: 0.x.0 adds or changes behaviour, 0.x.y fixes it.
 
+## blendtangent 0.2.0
+
+2026-12-06
+
+- **The tangent line is Move's, not the points'.** As in Rhino: select a
+  blend's second control point and run Move, and the tangent line is drawn
+  through the point you move from; the cursor snaps onto it near it, and
+  can still leave it. Nothing extra is drawn while the points are just on,
+  and dragging a point with the mouse moves it freely again, as before
+  0.1.0. Tested against 0.13.2, 0.14.0, 0.14.1 and `main`.
+
 ## blendtangent 0.1.0
 
 2026-12-06

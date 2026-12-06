@@ -1,86 +1,76 @@
-"""blendtangent loads into Serpentine3D: a blend's second point, dragged in a
-viewport, slides only along the tangent line of the curve it starts from."""
+"""blendtangent loads into Serpentine3D: Move on a blend's second point shows
+the tangent line in every pane, the cursor snaps onto it near it, and a point
+dragged outside a command still moves freely."""
 
 import numpy as np
 import pytest
 
 
 @pytest.fixture
-def pane(loaded):
+def window(loaded):
     from PySide6.QtWidgets import QApplication
+    from serpentine3d.app import MainWindow
     from serpentine3d.core import geometry as g
-    from serpentine3d.core.scene import Scene
-    from serpentine3d.core.selection import SelectionManager
-    from serpentine3d.ui.viewport import Viewport
     QApplication.instance() or QApplication([])
-    scene = Scene()
-    vp = Viewport(scene, SelectionManager(scene))
-    vp.resize(800, 600)
-    vp.set_view("top")
-    vp.grid_snap = False
+    w = MainWindow()
     a = g.make_line((0.0, 0.0, 0.0), (10.0, 0.0, 0.0))
     b = g.make_line((20.0, 10.0, 0.0), (30.0, 10.0, 0.0))
-    scene.add(a)
-    scene.add(b)
-    obj = scene.add(g.blend_curves(a, b, continuity="tangent"))
-    vp.camera.target = np.array([15.0, 5.0, 0.0])
+    w.scene.add(a)
+    w.scene.add(b)
+    blend = w.scene.add(g.blend_curves(a, b, continuity="tangent"))
+    yield w, blend
+    if w.processor.busy:
+        w.processor.cancel()
+    w.mark_saved()          # or closing asks about saving and waits for ever
+    w.close()
+
+
+def _move_from(w, blend, index):
+    w.selection.set_subobjects([(blend.id, "cv", index)])
+    w.processor.run("move")
+    w.processor.provide((3.0, 4.0, 0.0))
+
+
+def test_move_shows_the_tangent_line_in_every_pane(window):
+    w, blend = window
+    _move_from(w, blend, 1)
+    for vp in w.all_viewports():
+        assert vp.point_guides, f"no line in {vp._view_name}"
+        (base, along), = vp.point_guides
+        assert np.allclose(base, (3.0, 4.0, 0.0))
+        assert np.allclose(along, (1.0, 0.0, 0.0))
+
+
+def test_the_cursor_snaps_onto_the_line_near_it(window):
+    w, blend = window
+    _move_from(w, blend, 1)
+    vp = w.all_viewports()[0]
+    vp.set_view("top")
+    vp.resize(800, 600)
+    vp.grid_snap = False
+    vp.camera.target = np.array([10.0, 4.0, 0.0])
     vp.camera.distance = 60.0
-    vp.cv_enabled.add(obj.id)
-    return vp, obj
+    scr = vp.camera.project(np.array([[12.0, 4.0, 0.0]]), 800, 600)[0]
+    near = vp.world_point_at(float(scr[0]) + 1.0, float(scr[1]) + 6.0)
+    assert near is not None and abs(near[1] - 4.0) < 1e-6, "no snap"
+    far = vp.world_point_at(float(scr[0]), float(scr[1]) + 80.0)
+    assert far is not None and abs(far[1] - 4.0) > 1.0, "it locked"
 
 
-def _points(vp, obj):
+def test_the_end_point_and_other_commands_get_no_line(window):
+    w, blend = window
+    _move_from(w, blend, 0)
+    assert all(not vp.point_guides for vp in w.all_viewports())
+    w.processor.cancel()
+    w.processor.run("line")
+    assert all(not vp.point_guides for vp in w.all_viewports())
+
+
+def test_moving_along_the_line_keeps_the_blend_tangent(window):
     from serpentine3d.core import geometry as g
-    return np.asarray(g.get_control_points(vp.scene.get(obj.id).shape),
-                      float)
-
-
-def _mouse(vp, kind, x, y):
-    from PySide6.QtCore import QEvent, QPointF, Qt
-    from PySide6.QtGui import QMouseEvent
-    left, none = Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton
-    kinds = {
-        "press": (QEvent.Type.MouseButtonPress, left, left,
-                  vp.mousePressEvent),
-        "move": (QEvent.Type.MouseMove, none, left, vp.mouseMoveEvent),
-        "release": (QEvent.Type.MouseButtonRelease, left, none,
-                    vp.mouseReleaseEvent),
-    }
-    t, button, buttons, handler = kinds[kind]
-    handler(QMouseEvent(t, QPointF(x, y), QPointF(x, y), button, buttons,
-                        Qt.KeyboardModifier.NoModifier))
-
-
-def test_the_second_point_slides_on_the_tangent_line(pane):
-    vp, obj = pane
-    before = _points(vp, obj)
-    scr = vp.camera.project(before[1:2], vp.width(), vp.height())
-    x, y = float(scr[0][0]), float(scr[0][1])
-    _mouse(vp, "press", x, y)
-    assert vp._labs_guide is not None, "the point did not get its line"
-    _mouse(vp, "move", x + 40.0, y - 60.0)
-    _mouse(vp, "release", x + 40.0, y - 60.0)
-    after = _points(vp, obj)
-    assert after[1][0] > before[1][0] + 1.0, "the point did not slide"
-    assert abs(after[1][1]) < 1e-6, "the point left the tangent line"
-    assert np.allclose(after[0], before[0])
-
-
-def test_a_curve_touching_nothing_drags_anywhere(pane):
-    vp, obj = pane
-    for o in list(vp.scene.all()):
-        if o.id != obj.id:
-            vp.scene.remove(o.id)
-    before = _points(vp, obj)
-    scr = vp.camera.project(before[1:2], vp.width(), vp.height())
-    x, y = float(scr[0][0]), float(scr[0][1])
-    _mouse(vp, "press", x, y)
-    assert vp._labs_guide is None
-    _mouse(vp, "move", x, y - 40.0)
-    _mouse(vp, "release", x, y - 40.0)
-    assert _points(vp, obj)[1][1] > before[1][1] + 1.0
-
-
-def test_the_lines_are_drawn_without_error(pane):
-    vp, obj = pane
-    assert set(vp._cv_guides(vp.scene.get(obj.id))) == {1, 2}
+    w, blend = window
+    _move_from(w, blend, 1)
+    w.processor.provide((9.0, 4.0, 0.0))
+    assert not w.processor.busy
+    pts = np.asarray(g.get_control_points(w.scene.get(blend.id).shape))
+    assert abs(pts[1][1]) < 1e-9 and pts[1][0] > 10.0
