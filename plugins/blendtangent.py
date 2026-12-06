@@ -1,4 +1,4 @@
-# Serpentine3D Labs plugin: blendtangent 0.2.1
+# Serpentine3D Labs plugin: blendtangent 0.3.0
 #
 # A preview of a change to be proposed to Serpentine3D.
 # Put this file in ~/.serpentine3d/plugins/ and restart Serpentine3D.
@@ -12,7 +12,7 @@
 # do not edit by hand. Home: https://github.com/SlapBackers/serpentine3d-labs
 # Changes: see CHANGELOG.md there.
 
-__version__ = "0.2.1"
+__version__ = "0.3.0"
 
 import math
 import sys
@@ -117,6 +117,54 @@ def _tangent_lines(ctx, held, through) -> tuple | None:
                 lines.append((tuple(through), along))
     return tuple(lines) or None
 
+# The branch's snap glyphs, with the tangent one ("tan") added.
+def _snap_marker(kind: str, c: np.ndarray, right: np.ndarray,
+                 up: np.ndarray, s: float) -> np.ndarray:
+    """Snap marker glyphs, as GL_LINES vertex pairs."""
+    r = np.asarray(right, float) * s
+    u = np.asarray(up, float) * s
+    c = np.asarray(c, float)
+
+    def loop(pts):
+        return [np.stack([pts[i], pts[(i + 1) % len(pts)]])
+                for i in range(len(pts))]
+
+    if kind in ("end", "point"):           # square around the snapped point
+        segs = loop([c - r - u, c + r - u, c + r + u, c - r + u])
+    elif kind == "mid":                   # triangle
+        segs = loop([c - r - u, c + r - u, c + u])
+    elif kind == "center":                # octagon ~ circle
+        pts = []
+        for k in range(8):
+            a = k * np.pi / 4
+            pts.append(c + r * np.cos(a) + u * np.sin(a))
+        segs = loop(pts)
+    elif kind == "quad":                  # diamond
+        segs = loop([c - r, c - u, c + r, c + u])
+    elif kind == "int":                   # X
+        segs = [np.stack([c - r - u, c + r + u]),
+                np.stack([c - r + u, c + r - u])]
+    elif kind == "appint":                # X with the middle missing
+        # the gap is the point: the two curves cross here on screen and
+        # nothing is joined, which is what separates this from `int`
+        segs = [np.stack([c + d * 0.4, c + d])
+                for d in (r + u, -(r + u), r - u, u - r)]
+    elif kind == "tan":                   # a circle with a line across its top
+        # the circle sits on the snapped point's line from below and the
+        # bar touches its top: a tangent, drawn
+        mid = c - u * 0.25
+        pts = [mid + r * 0.65 * np.cos(k * np.pi / 4)
+               + u * 0.65 * np.sin(k * np.pi / 4) for k in range(8)]
+        segs = loop(pts) + [np.stack([c - r * 1.3 + u * 0.4,
+                                      c + r * 1.3 + u * 0.4])]
+    elif kind == "perp":                  # perpendicular glyph
+        segs = [np.stack([c - r - u, c + r - u]),
+                np.stack([c - u, c + u])]
+    else:                                 # near: slash
+        segs = [np.stack([c - r - u, c + r + u]),
+                np.stack([c - r, c + r])]
+    return np.concatenate(segs)
+
 
 def _on_point_guide(self, px, py, radius_px: float = 12.0):
     """Viewport._on_point_guide on the branch: the point of a guide line
@@ -165,6 +213,7 @@ def _hook_into_the_app():
                 and self._locked_axis() is None and self.point_axis is None):
             on = self._on_point_guide(px, py)
             if on is not None:
+                self._active_snap = (on, "tan")
                 return on
         return p
 
@@ -176,17 +225,22 @@ def _hook_into_the_app():
         from OpenGL import GL
         GL.glDisable(GL.GL_DEPTH_TEST)
         try:
+            snap = self._active_snap
+            on_line = snap is not None and snap[1] == "tan"
             for base, axis in self.point_guides:
                 self._preview.update(viewport.rebased(
                     viewport._axis_guide(base, axis,
                                          self.camera.distance * 4.0),
                     self._frame_anchor))
                 self._draw_lines(self._preview, mvp,
-                                 (*theme.CONTROL_POINT, 0.8), 1.0)
+                                 (*theme.CONTROL_POINT,
+                                  1.0 if on_line else 0.6),
+                                 2.0 if on_line else 1.0)
         finally:
             GL.glEnable(GL.GL_DEPTH_TEST)
 
     V.world_point_at = world_point_at
+    viewport._snap_marker = _snap_marker
     V._draw_preview = _draw_preview
 
 

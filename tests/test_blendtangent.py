@@ -61,8 +61,19 @@ def test_the_cursor_snaps_onto_the_line_near_it(window):
     scr = vp.camera.project(np.array([[12.0, 4.0, 0.0]]), 800, 600)[0]
     near = vp.world_point_at(float(scr[0]) + 1.0, float(scr[1]) + 6.0)
     assert near is not None and abs(near[1] - 4.0) < 1e-6, "no snap"
+    assert vp._active_snap is not None and vp._active_snap[1] == "tan", \
+        "caught the line without marking it"
     far = vp.world_point_at(float(scr[0]), float(scr[1]) + 80.0)
     assert far is not None and abs(far[1] - 4.0) > 1.0, "it locked"
+    assert vp._active_snap is None or vp._active_snap[1] != "tan"
+
+
+def test_the_tangent_snap_has_a_glyph_of_its_own(window):
+    from serpentine3d.ui import viewport
+    at, right, up = np.zeros(3), np.array([1.0, 0, 0]), np.array([0, 1.0, 0])
+    tan = viewport._snap_marker("tan", at, right, up, 1.0)
+    near = viewport._snap_marker("near", at, right, up, 1.0)
+    assert len(tan) > len(near), "it fell through to the Near slash"
 
 
 def test_the_end_point_and_other_commands_get_no_line(window):

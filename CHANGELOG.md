@@ -7,6 +7,15 @@ file attached, so an earlier one can be downloaded again.
 Versions are per plugin. Until a plugin's change is merged into Serpentine3D
 they stay below 1.0: 0.x.0 adds or changes behaviour, 0.x.y fixes it.
 
+## blendtangent 0.3.0
+
+2026-12-06
+
+- **You can see the snap catch.** When the cursor snaps onto the tangent
+  line, a Tan mark (a circle with a bar across its top, the size of the
+  other snap marks) is drawn where the point lands, and the line turns
+  bright and heavier. Off the line, the mark goes and the line fades back.
+
 ## blendtangent 0.2.1
 
 2026-12-06

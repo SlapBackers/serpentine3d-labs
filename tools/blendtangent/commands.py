@@ -21,6 +21,9 @@ MOVE_TO = "Point to move to"
 
 # @extract serpentine3d/commands/transform.py::_tangent_lines
 
+# The branch's snap glyphs, with the tangent one ("tan") added.
+# @extract serpentine3d/ui/viewport.py::_snap_marker
+
 
 def _on_point_guide(self, px, py, radius_px: float = 12.0):
     """Viewport._on_point_guide on the branch: the point of a guide line
@@ -69,6 +72,7 @@ def _hook_into_the_app():
                 and self._locked_axis() is None and self.point_axis is None):
             on = self._on_point_guide(px, py)
             if on is not None:
+                self._active_snap = (on, "tan")
                 return on
         return p
 
@@ -80,17 +84,22 @@ def _hook_into_the_app():
         from OpenGL import GL
         GL.glDisable(GL.GL_DEPTH_TEST)
         try:
+            snap = self._active_snap
+            on_line = snap is not None and snap[1] == "tan"
             for base, axis in self.point_guides:
                 self._preview.update(viewport.rebased(
                     viewport._axis_guide(base, axis,
                                          self.camera.distance * 4.0),
                     self._frame_anchor))
                 self._draw_lines(self._preview, mvp,
-                                 (*theme.CONTROL_POINT, 0.8), 1.0)
+                                 (*theme.CONTROL_POINT,
+                                  1.0 if on_line else 0.6),
+                                 2.0 if on_line else 1.0)
         finally:
             GL.glEnable(GL.GL_DEPTH_TEST)
 
     V.world_point_at = world_point_at
+    viewport._snap_marker = _snap_marker
     V._draw_preview = _draw_preview
 
 
