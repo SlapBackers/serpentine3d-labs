@@ -7,6 +7,17 @@ file attached, so an earlier one can be downloaded again.
 Versions are per plugin. Until a plugin's change is merged into Serpentine3D
 they stay below 1.0: 0.x.0 adds or changes behaviour, 0.x.y fixes it.
 
+## blendtangent 0.1.0
+
+2026-12-06
+
+- **A blend's points slide on the tangent line.** With a curve's points on,
+  an end that sits on another curve's end and runs on tangent to it shows
+  the tangent line, and the point next to that end drags only along it, as
+  in Rhino. A curve touching nothing drags freely as before, and the
+  gumball still moves points freely. Preview of branch
+  `blend-tangent-guides`; tested against 0.13.2, 0.14.0, 0.14.1 and `main`.
+
 ## attach 0.2.1
 
 2026-12-03

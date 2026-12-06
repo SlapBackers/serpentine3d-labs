@@ -64,6 +64,19 @@ PLUGINS = {
             "distances",
         ],
     },
+    "blendtangent": {
+        "version": "0.1.0",
+        "issue": None,
+        "branch": "blend-tangent-guides",
+        "modules": [],
+        "summary": [
+            "(no command) with a curve's points on, an end that runs on "
+            "tangent from",
+            "another curve shows its tangent line, and the point next to "
+            "it slides",
+            "only along it, so a blend stays tangent",
+        ],
+    },
 }
 
 # In tools/<plugin>/commands.py, a line `# @extract path::function` is
