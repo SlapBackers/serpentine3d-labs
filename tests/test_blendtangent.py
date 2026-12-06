@@ -1,6 +1,10 @@
 """blendtangent loads into Serpentine3D: Move on a blend's second point shows
-the tangent line in every pane, the cursor snaps onto it near it, and a point
-dragged outside a command still moves freely."""
+the tangent line in every pane, and the cursor snaps onto it near it.
+
+The window is opened first and the plugin loaded into it after, the order
+the app uses. 0.2.0 was only tested the other way round, where a patch of
+the window class works; in the app the window had already registered the
+method it patched, so the line never appeared."""
 
 import numpy as np
 import pytest
@@ -13,6 +17,10 @@ def window(loaded):
     from serpentine3d.core import geometry as g
     QApplication.instance() or QApplication([])
     w = MainWindow()
+    import sys
+    from serpentine3d.plugins import PluginContext
+    sys.modules["serpentine3d_plugin_blendtangent"].serpentine3d_plugin(
+        PluginContext(w))
     a = g.make_line((0.0, 0.0, 0.0), (10.0, 0.0, 0.0))
     b = g.make_line((20.0, 10.0, 0.0), (30.0, 10.0, 0.0))
     w.scene.add(a)

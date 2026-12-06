@@ -1,4 +1,4 @@
-# Serpentine3D Labs plugin: blendtangent 0.2.0
+# Serpentine3D Labs plugin: blendtangent 0.2.1
 #
 # A preview of a change to be proposed to Serpentine3D.
 # Put this file in ~/.serpentine3d/plugins/ and restart Serpentine3D.
@@ -12,7 +12,7 @@
 # do not edit by hand. Home: https://github.com/SlapBackers/serpentine3d-labs
 # Changes: see CHANGELOG.md there.
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 import math
 import sys
@@ -145,12 +145,9 @@ def _on_point_guide(self, px, py, radius_px: float = 12.0):
 
 
 def _hook_into_the_app():
-    """What the pull request changes, done from outside for this preview:
-    Move's 'to' prompt carries the tangent lines of the held points (the
-    branch has PointReq.guides and sets it in cmd_move), the viewports draw
-    them, and the cursor snaps onto one near it."""
-    from serpentine3d import app
-    from serpentine3d.commands.base import PointReq
+    """What the pull request changes in the viewport, done from outside for
+    this preview: it draws the lines a prompt offers, and the cursor snaps
+    onto one near it."""
     from serpentine3d.ui import theme, viewport
 
     V = viewport.Viewport
@@ -192,34 +189,51 @@ def _hook_into_the_app():
     V.world_point_at = world_point_at
     V._draw_preview = _draw_preview
 
-    W = app.MainWindow
-    sync = W._sync_command_state
 
-    def _sync_command_state(self):
-        sync(self)
-        req = self.processor.request
+
+def _watch(window):
+    """Give Move's 'to' prompt the tangent lines of the held points, and
+    hand them to every pane (the branch does this in cmd_move and
+    MainWindow._sync_command_state).
+
+    A listener of its own on the window's processor, not a patch of
+    MainWindow._sync_command_state: the window has already registered that
+    method by the time plugins load, so a patch of it is never called."""
+    from serpentine3d.commands.base import PointReq
+    if getattr(window, "_labs_blendtangent", False):
+        return
+    window._labs_blendtangent = True
+
+    def offer_lines():
+        req = window.processor.request
         guides = None
         if isinstance(req, PointReq):
             guides = getattr(req, "guides", None)
-            active = getattr(self.processor, "active", None)
+            active = getattr(window.processor, "active", None)
             if (guides is None and active is not None
                     and active.name == "move"
                     and req.prompt.startswith(MOVE_TO)
                     and req.rubber_from is not None):
                 try:
-                    guides = _tangent_lines(self.ctx, self.ctx.held_parts(),
+                    guides = _tangent_lines(window.ctx,
+                                            window.ctx.held_parts(),
                                             req.rubber_from)
-                except Exception:                           # noqa: BLE001
+                except Exception as exc:                    # noqa: BLE001
+                    print(f"blendtangent: {exc}", file=sys.stderr)
                     guides = None
                 req.guides = guides
-        for vp in self.all_viewports():
+        for vp in window.all_viewports():
             vp.point_guides = guides
+            vp.update()
 
-    W._sync_command_state = _sync_command_state
+    window.processor.add_listener(offer_lines)
 
 
 def serpentine3d_plugin(ctx):
     try:
         _hook_into_the_app()
+        window = getattr(ctx, "window", None)
+        if window is not None:
+            _watch(window)
     except Exception as exc:                                # noqa: BLE001
         print(f"blendtangent: unavailable ({exc})", file=sys.stderr)

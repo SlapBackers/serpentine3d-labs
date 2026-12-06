@@ -7,6 +7,16 @@ file attached, so an earlier one can be downloaded again.
 Versions are per plugin. Until a plugin's change is merged into Serpentine3D
 they stay below 1.0: 0.x.0 adds or changes behaviour, 0.x.y fixes it.
 
+## blendtangent 0.2.1
+
+2026-12-06
+
+- **The tangent line actually shows in the app.** 0.2.0 hooked Move's
+  prompt by patching the window, but the window had already registered
+  that code before plugins load, so in the app nothing happened. It now
+  listens to the open window itself. The test now opens the window before
+  loading the plugin, as the app does.
+
 ## blendtangent 0.2.0
 
 2026-12-06
