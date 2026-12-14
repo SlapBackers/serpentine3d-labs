@@ -5,16 +5,16 @@ on:
   push:
     branches: [serpentine-probe]
 jobs:
-  suite:
+  ocp8-branch:
     strategy:
       fail-fast: false
       matrix:
-        ref: [meshtobrep, meshtobrep-merged-probe]
+        ocp: ["7.9.3 (pinned)", "8.0.1.1.0"]
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
-        with: {repository: SlapBackers/Serpentine3D, ref: "${{ matrix.ref }}"}
+        with: {repository: SlapBackers/Serpentine3D, ref: ocp8}
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - name: System libraries for Qt/OpenGL
@@ -26,18 +26,10 @@ jobs:
             libfontconfig1 libdbus-1-3
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --locked --extra dev --python 3.12
-      - name: Mesh tests
-        env: {QT_QPA_PLATFORM: offscreen}
-        run: uv run pytest -q -p no:cacheprovider -rf tests/test_mesh_recognise.py tests/test_mesh_parts.py tests/test_snapping_beside_an_imported_mesh.py tests/test_the_library_finds_every_command.py
+      - name: Swap in OCP 8
+        if: matrix.ocp == '8.0.1.1.0'
+        run: uv pip install cadquery-ocp==8.0.1.1.0
+      - run: uv run --no-sync python -c "import OCP, OCP.TopoDS; print('OCP', getattr(OCP, '__version__', '?')); import serpentine3d.core.occ, serpentine3d.core.geometry, serpentine3d.fileio.rhino, serpentine3d.fileio.step, serpentine3d.fileio.dxf; print('imports ok')"
       - name: Full suite
         env: {QT_QPA_PLATFORM: offscreen}
-        run: uv run pytest tests/ -q -n auto --ignore=tests/e2e_dod.py -p no:cacheprovider -rf 2>&1 | tail -30
-  ocp8-scan:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with: {repository: SlapBackers/Serpentine3D, ref: ocp8-scan}
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
-      - run: pip install cadquery-ocp==8.0.1.1.0
-      - run: python .github/probe/ocp8_names.py
+        run: uv run --no-sync pytest tests/ -q -n auto --ignore=tests/e2e_dod.py -p no:cacheprovider -rf 2>&1 | tail -60
