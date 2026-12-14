@@ -7,6 +7,18 @@ file attached, so an earlier one can be downloaded again.
 Versions are per plugin. Until a plugin's change is merged into Serpentine3D
 they stay below 1.0: 0.x.0 adds or changes behaviour, 0.x.y fixes it.
 
+## blendtangent: moved into Serpentine3D
+
+2026-12-14
+
+- **Merged.** Serpentine3D merged the change as
+  [#237](https://github.com/chisomobanzi/Serpentine3D/pull/237), and it
+  ships in 0.15.0 and later. The maintainer added one thing: with grid
+  snap on, a point on the tangent line moves along it in whole grid steps.
+- **Delete the plugin** from your plugins folder once you run 0.15.0 or
+  later; the app does it itself now. The plugin is archived in
+  [`archive/blendtangent`](archive/blendtangent) and gets no new versions.
+
 ## blendtangent 0.3.0
 
 2026-12-06

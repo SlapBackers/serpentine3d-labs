@@ -16,6 +16,16 @@ change is merged upstream.
 | [attach](docs/attach.md) | 0.2.0 | Put an object on a face, measured from two of its edges, so it follows when the face moves or turns; a selected link is drawn with its distances | [#186](https://github.com/chisomobanzi/Serpentine3D/discussions/186) |
 | [editdimension](docs/editdimension.md) | 0.3.0 | Pick an edge or face and retype a box's sizes, fillets, chamfers and holes, or a cylinder's diameter and height, holding the point you choose | [#182](https://github.com/chisomobanzi/Serpentine3D/discussions/182) |
 
+### Moved into Serpentine3D
+
+These were merged and ship with Serpentine3D itself. If you installed one,
+delete its file from your plugins folder once you have updated the app.
+They are kept in [`archive/`](archive) for the record.
+
+| Plugin | Now in Serpentine3D | Merged as |
+|---|---|---|
+| [blendtangent](archive/blendtangent) | 0.15.0 and later: Move on a blend's second control point shows the tangent line and snaps onto it | [#237](https://github.com/chisomobanzi/Serpentine3D/pull/237) |
+
 What changed in each version: [CHANGELOG.md](CHANGELOG.md). Every version is
 also a [release](https://github.com/SlapBackers/serpentine3d-labs/releases)
 with its file attached, to download it or go back to an earlier one. A
@@ -58,7 +68,8 @@ maintainer decides whether and how the change goes in.
 5. A new version gets an entry in [CHANGELOG.md](CHANGELOG.md), then
    `python tools/release.py <plugin>` tags it and publishes the release.
 6. When the maintainer accepts the change, the branch becomes the pull
-   request and the plugin is retired.
+   request. Once it is merged, the plugin is retired: it moves to
+   [`archive/`](archive) and is listed under "Moved into Serpentine3D".
 
 Some parts of an idea can only live in Serpentine3D itself (a change to an
 existing panel, or to the file format). A plugin then previews the rest, and
