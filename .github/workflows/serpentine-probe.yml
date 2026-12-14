@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ocp: ["7.9.3 (pinned)", "8.0.1.1.0"]
+        ocp: ["8.0.1.1.0"]
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
@@ -28,8 +28,8 @@ jobs:
       - run: uv sync --locked --extra dev --python 3.12
       - name: Swap in OCP 8
         if: matrix.ocp == '8.0.1.1.0'
-        run: uv pip install cadquery-ocp==8.0.1.1.0
+        run: uv pip install cadquery-ocp==8.0.1.1.0 pytest-timeout
       - run: uv run --no-sync python -c "import OCP, OCP.TopoDS; print('OCP', getattr(OCP, '__version__', '?')); import serpentine3d.core.occ, serpentine3d.core.geometry, serpentine3d.fileio.rhino, serpentine3d.fileio.step, serpentine3d.fileio.dxf; print('imports ok')"
       - name: Full suite
         env: {QT_QPA_PLATFORM: offscreen}
-        run: uv run --no-sync pytest tests/ -q -n auto --ignore=tests/e2e_dod.py -p no:cacheprovider -rf 2>&1 | tail -60
+        run: uv run --no-sync pytest tests/ -q -n auto --timeout=120 --ignore=tests/e2e_dod.py -p no:cacheprovider -rfE 2>&1 | grep -E 'FAILED|ERROR|Timeout|passed|failed' | tail -200
