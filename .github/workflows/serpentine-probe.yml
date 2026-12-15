@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ocp: ["8.0.1.1.0"]
+        ocp: ["7.9.3 (pinned)", "8.0.1.1.0"]
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
