@@ -30,6 +30,34 @@ jobs:
         if: matrix.ocp == '8.0.1.1.0'
         run: uv pip install cadquery-ocp==8.0.1.1.0
       - run: uv run --no-sync python -c "import OCP, OCP.TopoDS; print('OCP', getattr(OCP, '__version__', '?')); import serpentine3d.core.occ, serpentine3d.core.geometry, serpentine3d.fileio.rhino, serpentine3d.fileio.step, serpentine3d.fileio.dxf; print('imports ok')"
+      - name: Isocurve diagnostic
+        env: {QT_QPA_PLATFORM: offscreen}
+        run: |
+          cat > diag.py <<'PY'
+          import sys, numpy as np
+          sys.path.insert(0, "tests")
+          from test_an_isocurve_lies_on_the_faces_it_is_drawn_on import _trough, _on_a_triangle
+          from serpentine3d.core.tessellate import tessellate
+          from serpentine3d.core import occ, geometry as g
+          shape = _trough()
+          faces = list(g.faces_of(shape)) if hasattr(g, "faces_of") else []
+          print("faces", len(faces))
+          m = tessellate(shape)
+          v = np.asarray(m.vertices, float); print("verts", len(v), "tris", len(m.triangles))
+          isos = np.asarray(m.iso_segments, float).reshape(-1, 3)
+          lift = np.asarray(m.iso_lift, float).reshape(-1, 3)
+          ok = _on_a_triangle(m, isos + lift, 1e-4)
+          raw = _on_a_triangle(m, isos, 1e-4)
+          bad = np.flatnonzero(~ok)
+          print("points", len(isos), "bad", len(bad), "zero-lift among bad", int((np.linalg.norm(lift[bad], axis=1) == 0).sum()), "zero-lift total", int((np.linalg.norm(lift, axis=1) == 0).sum()))
+          a, b, c = (v[m.triangles[:, k]] for k in range(3))
+          n = np.cross(b - a, c - a); n /= np.linalg.norm(n, axis=1, keepdims=True)
+          for i in bad[:25]:
+              p = isos[i] + lift[i]
+              h = np.abs(np.einsum("ij,ij->i", p - a, n))
+              print(i, "pt", np.round(isos[i], 4), "lift", np.round(lift[i], 5), "|lift|", round(float(np.linalg.norm(lift[i])), 5), "raw-on", bool(raw[i]), "min-height-any", float(h.min()))
+          PY
+          uv run --no-sync python diag.py
       - run: uv pip install pytest-timeout
       - name: Full suite
         env: {QT_QPA_PLATFORM: offscreen}
