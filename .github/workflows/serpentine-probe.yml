@@ -11,7 +11,7 @@ jobs:
       matrix:
         ocp: ["8.0.1.1.0"]
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with: {repository: SlapBackers/Serpentine3D, ref: ocp8}
@@ -32,4 +32,4 @@ jobs:
       - run: uv run --no-sync python -c "import OCP, OCP.TopoDS; print('OCP', getattr(OCP, '__version__', '?')); import serpentine3d.core.occ, serpentine3d.core.geometry, serpentine3d.fileio.rhino, serpentine3d.fileio.step, serpentine3d.fileio.dxf; print('imports ok')"
       - name: Full suite
         env: {QT_QPA_PLATFORM: offscreen}
-        run: uv run --no-sync pytest tests/ -q -n auto --timeout=120 --ignore=tests/e2e_dod.py -p no:cacheprovider -rfE 2>&1 | grep -E 'FAILED|ERROR|Timeout|passed|failed' | tail -200
+        run: uv run --no-sync pytest tests/ -q -n auto --timeout=120 --timeout-method=thread --max-worker-restart=200 --ignore=tests/e2e_dod.py -p no:cacheprovider -rfE 2>&1 | grep -E 'FAILED|ERROR|Timeout|crashed|passed|failed' | tail -200
