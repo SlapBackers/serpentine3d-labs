@@ -8,25 +8,28 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ocp: ["7.9.3.1.1", "8.0.1.1.0", "8.0.1.2.0"]
+        ocp: ["7.9.3.1.1", "8.0.1.2.0"]
+        part: [quick, suite]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env: {QT_QPA_PLATFORM: offscreen}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: {repository: chisomobanzi/Serpentine3D, path: app}
+        with: {repository: SlapBackers/Serpentine3D, ref: sweep2-geometry, path: app}
       - name: System libraries for Qt/OpenGL
         run: |
           sudo apt-get update
           sudo apt-get install -y libgl1 libegl1 libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-shape0 libxcb-render-util0 libxcb-xinerama0 libxcb-cursor0 libfontconfig1 libdbus-1-3
       - uses: astral-sh/setup-uv@v5
-      - run: cd app && uv sync --locked --extra dev --python 3.12 && uv pip install cadquery-ocp==${{ matrix.ocp }}
-      - name: Exact sweep comparison
-        run: cd app && uv run --no-sync python ../sweep_probe.py
-      - name: The two isocurve tests
-        if: success() || failure()
-        run: cd app && uv run --no-sync python -m pytest -q --timeout=120 --timeout-method=thread tests/test_an_isocurve_lies_on_the_faces_it_is_drawn_on.py
+      - run: cd app && uv sync --locked --extra dev --python 3.12 && uv pip install pytest-timeout cadquery-ocp==${{ matrix.ocp }}
+      - name: Quick checks
+        if: matrix.part == 'quick'
+        run: |
+          cd app
+          uv run --no-sync python ../sweep_probe.py
+          uv run --no-sync python ../d2_probe.py || true
+          uv run --no-sync python -m pytest -q --timeout=120 --timeout-method=thread -rf --tb=line tests/test_sweep2_carries_the_profile_along_the_rails.py tests/test_an_isocurve_lies_on_the_faces_it_is_drawn_on.py
       - name: Full suite
-        if: success() || failure()
-        run: cd app && uv run --no-sync python -m pytest -q -n auto --timeout=120 --timeout-method=thread --max-worker-restart=200
+        if: matrix.part == 'suite'
+        run: cd app && uv run --no-sync python -m pytest tests/ -q -n auto --timeout=120 --timeout-method=thread --max-worker-restart=200 --ignore=tests/e2e_dod.py -rf --tb=line

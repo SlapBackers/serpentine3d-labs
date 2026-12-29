@@ -63,29 +63,33 @@ CASES = {
  "parallel rails": ([(0,0,0),(20,0,0),(40,0,0)], [(0,10,0),(20,10,0),(40,10,0)], [(0,0,0),(0,5,3),(0,10,0)]),
  "gentle bend":   ([(0,0,0),(20,3,0),(40,0,0)], [(0,10,0),(20,14,2),(40,10,0)], [(0,0,0),(0,5,3),(0,10,0)]),
 }
-print("cadquery-ocp", version("cadquery-ocp"))
-for name, (r, gd, pr) in CASES.items():
-    spine, guide, prof = curve(r), curve(gd), curve(pr)
-    for label, setup in (("default", lambda s: None), ("ForceApproxC1", lambda s: s.SetForceApproxC1(True)),
-                         ("tol 1e-6", lambda s: s.SetTolerance(1e-6, 1e-6, 1e-6))):
-        sw = BRepOffsetAPI_MakePipeShell(wire(spine)); sw.SetMode(wire(guide), True); setup(sw); sw.Add(wire(prof)); sw.Build()
-        if not sw.IsDone():
-            print(name, label, "FAILED"); continue
-        ex = TopExp_Explorer(sw.Shape(), TopAbs_ShapeEnum.TopAbs_FACE)
-        f = (TopoDS.Face_s if hasattr(TopoDS, "Face_s") else TopoDS.Face)(ex.Current())
-        S = BRepAdaptor_Surface(f)
-        n = 161
-        ts = np.linspace(spine.FirstParameter(), spine.LastParameter(), n)
-        us = np.linspace(prof.FirstParameter(), prof.LastParameter(), n)
-        P, G, F = frames(spine, guide, ts)
-        local = (at(prof, us) - P[0]) @ F[0]
-        exact = P[:, None, :] + np.einsum("tij,uj->tui", F, local)
-        su = np.linspace(S.FirstUParameter(), S.LastUParameter(), n)
-        sv = np.linspace(S.FirstVParameter(), S.LastVParameter(), n)
-        got = np.array([[(lambda p: (p.X(), p.Y(), p.Z()))(S.Value(float(u), float(v))) for u in su] for v in sv])
-        err = np.linalg.norm(got - exact, axis=2)
-        gp = GProp_GProps(); BRepGProp.SurfaceProperties_s(sw.Shape(), gp, 1e-8)
-        try: knots = f"deg {S.VDegree()} knots {S.NbVKnots()}"
-        except Exception: knots = "plain surface"
-        far = np.linalg.norm(exact[:, -1] - G, axis=1).max()
-        print(f"{name:16s} {label:14s} area {gp.Mass():10.4f} exact {area(exact):10.4f}  max off {err.max():.2e} mean {err.mean():.2e}  {knots}  err reported {sw.ErrorOnSurface():.2e}  (exact sweep's far edge to rail 2: {far:.3f})")
+def main():
+    print("cadquery-ocp", version("cadquery-ocp"))
+    for name, (r, gd, pr) in CASES.items():
+        spine, guide, prof = curve(r), curve(gd), curve(pr)
+        for label, setup in (("default", lambda s: None), ("ForceApproxC1", lambda s: s.SetForceApproxC1(True)),
+                             ("tol 1e-6", lambda s: s.SetTolerance(1e-6, 1e-6, 1e-6))):
+            sw = BRepOffsetAPI_MakePipeShell(wire(spine)); sw.SetMode(wire(guide), True); setup(sw); sw.Add(wire(prof)); sw.Build()
+            if not sw.IsDone():
+                print(name, label, "FAILED"); continue
+            ex = TopExp_Explorer(sw.Shape(), TopAbs_ShapeEnum.TopAbs_FACE)
+            f = (TopoDS.Face_s if hasattr(TopoDS, "Face_s") else TopoDS.Face)(ex.Current())
+            S = BRepAdaptor_Surface(f)
+            n = 161
+            ts = np.linspace(spine.FirstParameter(), spine.LastParameter(), n)
+            us = np.linspace(prof.FirstParameter(), prof.LastParameter(), n)
+            P, G, F = frames(spine, guide, ts)
+            local = (at(prof, us) - P[0]) @ F[0]
+            exact = P[:, None, :] + np.einsum("tij,uj->tui", F, local)
+            su = np.linspace(S.FirstUParameter(), S.LastUParameter(), n)
+            sv = np.linspace(S.FirstVParameter(), S.LastVParameter(), n)
+            got = np.array([[(lambda p: (p.X(), p.Y(), p.Z()))(S.Value(float(u), float(v))) for u in su] for v in sv])
+            err = np.linalg.norm(got - exact, axis=2)
+            gp = GProp_GProps(); BRepGProp.SurfaceProperties_s(sw.Shape(), gp, 1e-8)
+            try: knots = f"deg {S.VDegree()} knots {S.NbVKnots()}"
+            except Exception: knots = "plain surface"
+            far = np.linalg.norm(exact[:, -1] - G, axis=1).max()
+            print(f"{name:16s} {label:14s} area {gp.Mass():10.4f} exact {area(exact):10.4f}  max off {err.max():.2e} mean {err.mean():.2e}  {knots}  err reported {sw.ErrorOnSurface():.2e}  (exact sweep's far edge to rail 2: {far:.3f})")
+
+if __name__ == "__main__":
+    main()
