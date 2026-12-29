@@ -1,56 +1,32 @@
 name: Serpentine3D fork probe
-# Throwaway: runs Serpentine3D's tests on branches of the SlapBackers fork,
-# whose own Actions are not starting. Never merged.
+# Throwaway: checks OCP versions against Serpentine3D. Never merged.
 on:
   push:
     branches: [serpentine-probe]
 jobs:
-  meshtobrep-fixes:
+  sweep:
     strategy:
       fail-fast: false
       matrix:
-        base: ["branch alone", "merged with main"]
+        ocp: ["7.9.3.1.1", "8.0.1.1.0", "8.0.1.2.0"]
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     env: {QT_QPA_PLATFORM: offscreen}
     steps:
       - uses: actions/checkout@v4
-        with: {repository: SlapBackers/Serpentine3D, ref: meshtobrep-fixes, fetch-depth: 0}
-      - name: Merge with upstream main
-        if: matrix.base == 'merged with main'
-        run: |
-          git config user.name probe; git config user.email probe@example.com
-          git remote add upstream https://github.com/chisomobanzi/Serpentine3D
-          git fetch -q upstream main
-          git log -1 --format='main is %h %ad' upstream/main
-          git merge --no-edit upstream/main || true
-          git diff --name-only --diff-filter=U
-          # the one conflict: main's label, this branch's docstring and prompt
-          git diff
-          python3 - <<'PY'
-          import re
-          p = "serpentine3d/commands/organize.py"
-          s = open(p).read()
-          if "<<<<<<<" in s:
-              s = re.sub(r"<<<<<<< [^\n]*\n(.*?)=======\n.*?>>>>>>> [^\n]*\n", r"\1", s, flags=re.S)
-              s = s.replace('@command("meshtobrep")', '@command("meshtobrep", label="Mesh to polysurface")')
-              open(p, "w").write(s)
-          PY
-          python3 -m py_compile serpentine3d/commands/organize.py
-          test -z "$(git grep -l '^<<<<<<< ' -- '*.py')"
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
+      - uses: actions/checkout@v4
+        with: {repository: chisomobanzi/Serpentine3D, path: app}
       - name: System libraries for Qt/OpenGL
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgl1 libegl1 libxkbcommon-x11-0 \
-            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-shape0 \
-            libxcb-render-util0 libxcb-xinerama0 libxcb-cursor0 \
-            libfontconfig1 libdbus-1-3
+          sudo apt-get install -y libgl1 libegl1 libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-shape0 libxcb-render-util0 libxcb-xinerama0 libxcb-cursor0 libfontconfig1 libdbus-1-3
       - uses: astral-sh/setup-uv@v5
-      - run: uv sync --locked --extra dev --python 3.12
-      - name: Mesh tests
-        run: uv run --no-sync python -m pytest -q tests/test_mesh_recognise.py tests/test_mesh_parts.py
+      - run: cd app && uv sync --locked --extra dev --python 3.12 && uv pip install cadquery-ocp==${{ matrix.ocp }}
+      - name: Exact sweep comparison
+        run: cd app && uv run --no-sync python ../sweep_probe.py
+      - name: The two isocurve tests
+        if: success() || failure()
+        run: cd app && uv run --no-sync python -m pytest -q --timeout=120 --timeout-method=thread tests/test_an_isocurve_lies_on_the_faces_it_is_drawn_on.py
       - name: Full suite
         if: success() || failure()
-        run: uv run --no-sync python -m pytest -q -n auto
+        run: cd app && uv run --no-sync python -m pytest -q -n auto --timeout=120 --timeout-method=thread --max-worker-restart=200
